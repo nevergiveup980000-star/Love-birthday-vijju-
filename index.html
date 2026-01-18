@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For My Forever | Vijju</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Poppins:wght@300;400;600&family=Lora:ital@1&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://unpkg.com/scrollreveal"></script>
+    
+    <style>
+        :root {
+            --primary: #D31027; --secondary: #EA384D; --accent: #FF4F81; 
+            --glass: rgba(45, 11, 22, 0.7); --glass-border: rgba(255, 255, 255, 0.2);
+            --text-main: #fff0f3;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; cursor: none; }
+        body { font-family: 'Poppins', sans-serif; background: #000; color: var(--text-main); overflow-x: hidden; }
+
+        /* --- Layers --- */
+        #lock-screen, #music-popup {
+            position: fixed; inset: 0; z-index: 10000;
+            background: radial-gradient(circle at center, #4b0d1d 0%, #000 100%);
+            display: flex; align-items: center; justify-content: center;
+        }
+        #music-popup { display: none; z-index: 9999; }
+
+        /* --- Custom Cursor --- */
+        #cursor {
+            width: 25px; height: 25px; background: var(--accent); border-radius: 50%;
+            position: fixed; pointer-events: none; z-index: 20000; box-shadow: 0 0 20px var(--accent);
+            display: flex; align-items: center; justify-content: center;
+        }
+        #cursor::after { content: '❤'; color: white; font-size: 12px; }
+
+        /* --- Backgrounds --- */
+        #bg-canvas { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+
+        /* --- Sections --- */
+        main { display: none; }
+        section { min-height: 100vh; padding: 100px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; position: relative; }
+        
+        .glass-box {
+            background: var(--glass); backdrop-filter: blur(25px);
+            padding: 3rem; border-radius: 40px; border: 1px solid var(--glass-border);
+            max-width: 800px; width: 90%; box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+        }
+
+        /* --- 1. Letter Scroll --- */
+        .scroll-paper {
+            background: #fdf5e6; color: #5d4037; padding: 40px; border-radius: 5px;
+            box-shadow: inset 0 0 50px rgba(0,0,0,0.1), 0 5px 15px rgba(0,0,0,0.5);
+            font-family: 'Lora', serif; transform: scaleY(0); transition: 1s ease; transform-origin: top;
+        }
+        .scroll-open { transform: scaleY(1); }
+
+        /* --- 2. Flip Cards --- */
+        .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px; width: 100%; margin-top: 30px; }
+        .flip-card { height: 200px; perspective: 1000px; cursor: pointer; }
+        .flip-inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s; transform-style: preserve-3d; }
+        .flip-card:hover .flip-inner { transform: rotateY(180deg); }
+        .flip-front, .flip-back { position: absolute; inset: 0; backface-visibility: hidden; display: flex; align-items: center; justify-content: center; border-radius: 20px; border: 1px solid var(--glass-border); padding: 10px; }
+        .flip-front { background: var(--glass); font-size: 2rem; }
+        .flip-back { background: var(--primary); transform: rotateY(180deg); font-size: 0.9rem; }
+
+        /* --- 3. Balloons --- */
+        .balloon { position: absolute; font-size: 3rem; cursor: pointer; animation: floatUp 6s linear infinite; }
+        @keyframes floatUp { from { transform: translateY(100vh); } to { transform: translateY(-100vh); } }
+
+        /* --- 4. Wish Box --- */
+        #wish-input { width: 100%; background: transparent; border: none; border-bottom: 2px solid var(--accent); color: white; padding: 10px; font-size: 1.2rem; text-align: center; outline: none; }
+        .cloud-animation { position: absolute; font-size: 4rem; transition: 3s ease-in; }
+
+        /* --- Styling Helpers --- */
+        nav { position: fixed; top: 15px; left: 50%; transform: translateX(-50%); z-index: 1000; background: rgba(0,0,0,0.5); backdrop-filter: blur(10px); padding: 10px 20px; border-radius: 50px; display: flex; gap: 15px; }
+        nav a { color: white; text-decoration: none; font-size: 0.7rem; text-transform: uppercase; font-weight: 600; }
+        .btn-premium { padding: 12px 30px; border-radius: 50px; border: none; background: linear-gradient(45deg, var(--primary), var(--accent)); color: white; cursor: pointer; margin-top: 15px; }
+        .polaroid { background: white; padding: 10px 10px 30px; width: 200px; transform: rotate(-3deg); box-shadow: 0 10px 20px rgba(0,0,0,0.5); }
+        .polaroid img { width: 100%; height: 200px; object-fit: cover; }
+        .polaroid p { color: #333; font-size: 0.8rem; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<canvas id="bg-canvas"></canvas>
+
+<div id="lock-screen">
+    <div class="glass-box">
+        <h2>Unlock My Feelings</h2>
+        <input type="text" id="passInput" placeholder="17-AUG-2026">
+        <button class="btn-premium" onclick="checkPass()">Unlock</button>
+    </div>
+</div>
+
+<div id="music-popup">
+    <div class="glass-box">
+        <h2>Continue with Music?</h2>
+        <p>Playing <b>Dheema</b> by Anirudh</p>
+        <button class="btn-premium" onclick="startApp(true)">YES</button>
+        <button class="btn-premium" onclick="startApp(false)" style="background:gray">NO</button>
+    </div>
+</div>
+
+<audio id="bgMusic" loop><source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"></audio>
+
+<main id="mainContent">
+    <nav>
+        <a href="#home">Home</a><a href="#letter">Letter</a><a href="#reasons">Reasons</a>
+        <a href="#gallery">Gallery</a><a href="#cake">Cake</a><a href="#surprise">Surprise</a>
+    </nav>
+
+    <section id="home">
+        <h1 style="font-size: 5rem; font-family: 'Playfair Display'; color: var(--accent);">Oye maa</h1>
+        <p style="font-style: italic; font-size: 1.5rem;">It's just sample maa</p>
+        <div class="balloon" style="left:10%;" onclick="pop(this)">🎈</div>
+        <div class="balloon" style="left:80%; animation-delay: 2s;" onclick="pop(this)">🎈</div>
+    </section>
+
+    <section id="letter">
+        <h2>My Letter</h2>
+        <div class="scroll-paper" id="scrollPaper">
+            <p id="typewriter"></p>
+        </div>
+    </section>
+
+    <section id="reasons">
+        <h2>Reasons I Love You</h2>
+        <div class="cards-grid">
+            <div class="flip-card"><div class="flip-inner"><div class="flip-front">❤</div><div class="flip-back">Nee navvu ante pranam</div></div></div>
+            <div class="flip-card"><div class="flip-inner"><div class="flip-front">✨</div><div class="flip-back">You are my strength</div></div></div>
+            <div class="flip-card"><div class="flip-inner"><div class="flip-front">🌸</div><div class="flip-back">Nuvve na prapancham</div></div></div>
+            <div class="flip-card"><div class="flip-inner"><div class="flip-front">🫠</div><div class="flip-back">Ni eyes lo magic undi</div></div></div>
+        </div>
+    </section>
+
+    <section id="gallery">
+        <h2>Memories Carousel</h2>
+        <div style="display:flex; gap:20px; overflow-x:auto; padding:20px; width:100%;">
+            <div class="polaroid"><img src="https://raw.githubusercontent.com/Titan-Files/Host/main/1000064134.jpg"><p>7th Class Memory</p></div>
+            <div class="polaroid"><img src="https://raw.githubusercontent.com/Titan-Files/Host/main/1000064133.jpg"><p>Sweet Times</p></div>
+            <div class="polaroid"><img src="https://raw.githubusercontent.com/Titan-Files/Host/main/1000064135.jpg"><p>Forever Us</p></div>
+        </div>
+    </section>
+
+    <section id="cake">
+        <h2>Virtual Cake</h2>
+        <div style="font-size: 8rem; cursor:pointer;" id="cakeEmoji" onclick="cutCake()">🎂<span id="flame" style="position:absolute; font-size:2rem; margin-left:-50px;">🔥</span></div>
+        <div id="wishBox" style="display:none; margin-top:20px;">
+            <input type="text" id="wishInput" placeholder="Type your wish maa...">
+            <button class="btn-premium" onclick="sendWish()">Send to Clouds</button>
+        </div>
+    </section>
+
+    <section id="surprise">
+        <h2>A Secret Message</h2>
+        <div id="counter" style="font-size: 3rem;">0</div>
+        <div style="font-size: 5rem; cursor:pointer;" onclick="loveClick()">❤️</div>
+        <div id="secretMsg" style="display:none;" class="glass-box">
+            <p>I love you vijju ❤️ Always waiting for you... Definitely one day ba ardham chesukuntav ley raa...</p>
+        </div>
+    </section>
+</main>
+
+<script>
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function checkPass() {
+        if(document.getElementById('passInput').value === "17-AUG-2026") {
+            document.getElementById('lock-screen').style.display = 'none';
+            document.getElementById('music-popup').style.display = 'flex';
+        }
+    }
+
+    function startApp(music) {
+        if(music) document.getElementById('bgMusic').play();
+        document.getElementById('music-popup').style.display = 'none';
+        document.getElementById('mainContent').style.display = 'block';
+        document.body.style.overflow = 'auto';
+        initPhysics();
+    }
+
+    // --- Physics Rose Petals & Hearts ---
+    function initPhysics() {
+        window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
+        canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        
+        for(let i=0; i<50; i++) {
+            particles.push({
+                x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+                r: Math.random() * 5 + 2, d: Math.random() * 1,
+                type: Math.random() > 0.5 ? 'petal' : 'heart'
+            });
+        }
+        updateParticles();
+    }
+
+    function updateParticles() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+            p.y += Math.cos(p.d) + 1 + p.r / 2;
+            p.x += Math.sin(0.1) * 2;
+            if(p.y > canvas.height) p.y = -20;
+            ctx.fillStyle = p.type === 'petal' ? '#EA384D' : '#FF4F81';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        requestAnimationFrame(updateParticles);
+    }
+
+    // --- Cursor ---
+    document.addEventListener('mousemove', e => {
+        document.getElementById('cursor').style.left = e.clientX + 'px';
+        document.getElementById('cursor').style.top = e.clientY + 'px';
+    });
+
+    // --- Interactions ---
+    function cutCake() {
+        document.getElementById('flame').style.display = 'none';
+        document.getElementById('wishBox').style.display = 'block';
+        confetti();
+    }
+
+    function sendWish() {
+        const val = document.getElementById('wishInput').value;
+        if(!val) return;
+        const cloud = document.createElement('div');
+        cloud.className = 'cloud-animation';
+        cloud.innerHTML = '☁️❤️';
+        cloud.style.left = '50%'; cloud.style.top = '50%';
+        document.body.appendChild(cloud);
+        setTimeout(() => { cloud.style.transform = 'translateY(-100vh)'; cloud.style.opacity = '0'; }, 100);
+        document.getElementById('wishInput').value = '';
+        alert("Wish sent to the clouds maa! ✨");
+    }
+
+    function pop(el) {
+        el.innerHTML = '💥';
+        setTimeout(() => { el.innerHTML = 'I Love You! 💖'; }, 500);
+    }
+
+    let count = 0;
+    function loveClick() {
+        count++;
+        document.getElementById('counter').innerText = count;
+        if(count >= 50) {
+            document.getElementById('secretMsg').style.display = 'block';
+            confetti({ particleCount: 200 });
+        }
+    }
+
+    // Typewriter
+    const text = "Advance happy birthday Vijju ❤️... Nv korukunnavi Anni nijam avvali ani korukunttu ... By your pichi titan ❤️‍🩹🫶🏻";
+    let index = 0;
+    function startTyping() {
+        if(index < text.length) {
+            document.getElementById('typewriter').innerHTML += text.charAt(index);
+            index++;
+            setTimeout(startTyping, 70);
+        }
+    }
+
+    ScrollReveal().reveal('section', { 
+        afterReveal: (el) => {
+            if(el.id === 'letter') {
+                document.getElementById('scrollPaper').classList.add('scroll-open');
+                setTimeout(startTyping, 1000);
+            }
+        }
+    });
+</script>
+</body>
+  </html>
+
